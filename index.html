@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>敢不敢测？测完别骂我</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: #0a0a0a;
+  color: #fff;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ========== 首页 ========== */
+.start-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 40px 24px;
+  background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #0a0a0a 100%);
+  text-align: center;
+}
+.start-page .logo {
+  width: 140px;
+  height: 140px;
+  margin: 0 auto 28px;
+  animation: float 3s ease-in-out infinite;
+  position: relative;
+}
+.start-page .logo svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 30px rgba(255, 107, 107, 0.3));
+  box-shadow: 0 8px 32px rgba(255, 107, 107, 0.3);
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.start-page h1 {
+  font-size: 28px;
+  font-weight: 800;
+  margin-bottom: 12px;
+  background: linear-gradient(90deg, #ff6b6b, #ffa500, #ffd93d);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.start-page .subtitle {
+  font-size: 15px;
+  color: #888;
+  margin-bottom: 8px;
+  line-height: 1.6;
+}
+.start-page .desc {
+  font-size: 13px;
+  color: #555;
+  margin-bottom: 40px;
+}
+.start-btn {
+  background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+  color: #fff;
+  border: none;
+  border-radius: 50px;
+  padding: 16px 60px;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s;
+  box-shadow: 0 4px 20px rgba(255, 107, 107, 0.4);
+}
+.start-btn:hover { transform: scale(1.05); }
+.start-btn:active { transform: scale(0.95); }
+.start-page .brand {
+  margin-top: 40px;
+  font-size: 12px;
+  color: #444;
+}
+.start-page .brand span { color: #ff8e53; }
+
+/* ========== 答题页 ========== */
+.quiz-page {
+  display: none;
+  min-height: 100vh;
+  flex-direction: column;
+  background: #0a0a0a;
+}
+.progress-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #111;
+  padding: 12px 20px;
+}
+.progress-track {
+  width: 100%;
+  height: 4px;
+  background: #222;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff6b6b, #ffa500);
+  border-radius: 2px;
+  transition: width 0.5s ease;
+  width: 5%;
+}
+.progress-text {
+  font-size: 12px;
+  color: #666;
+  margin-top: 8px;
+  text-align: right;
+}
+.question-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 20px 100px;
+  max-width: 500px;
+  margin: 0 auto;
+  width: 100%;
+}
+.question-number {
+  font-size: 13px;
+  color: #ff8e53;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+.question-text {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.6;
+  margin-bottom: 32px;
+  color: #eee;
+}
+.options { display: flex; flex-direction: column; gap: 12px; }
+.option-btn {
+  background: #161616;
+  border: 1.5px solid #2a2a2a;
+  border-radius: 16px;
+  padding: 16px 20px;
+  text-align: left;
+  font-size: 15px;
+  color: #ccc;
+  cursor: pointer;
+  transition: all 0.3s;
+  line-height: 1.5;
+}
+.option-btn:hover {
+  border-color: #ff8e53;
+  background: #1a1a1a;
+  color: #fff;
+}
+.option-btn:active { transform: scale(0.98); }
+.option-btn.selected {
+  border-color: #ff6b6b;
+  background: rgba(255, 107, 107, 0.1);
+  color: #fff;
+}
+
+/* ========== 结果海报页 ========== */
+.result-page {
+  display: none;
+  min-height: 100vh;
+  flex-direction: column;
+  align-items: center;
+  background: #0a0a0a;
+  overflow: hidden;
+  position: relative;
+}
+
+/* 背景粒子画布 */
+.result-page canvas#particleBg {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* 背景巨型水印 */
+.result-watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -55%);
+  font-size: 180px;
+  font-weight: 900;
+  opacity: 0.04;
+  letter-spacing: -5px;
+  z-index: 1;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* 海报主体 */
+.result-poster {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 420px;
+  padding: 48px 28px 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* 顶部装饰线 */
+.poster-top-deco {
+  width: 60px;
+  height: 3px;
+  border-radius: 2px;
+  margin-bottom: 32px;
+}
+
+/* 头像区域 */
+.poster-avatar-wrap {
+  position: relative;
+  width: 160px;
+  height: 160px;
+  margin-bottom: 24px;
+}
+.poster-avatar-wrap .avatar-ring {
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  opacity: 0.15;
+  animation: ringPulse 3s ease-in-out infinite;
+}
+.poster-avatar-wrap .avatar-ring:nth-child(2) {
+  inset: -18px;
+  opacity: 0.08;
+  animation-delay: 0.5s;
+}
+.poster-avatar-wrap .avatar-ring:nth-child(3) {
+  inset: -28px;
+  opacity: 0.04;
+  animation-delay: 1s;
+}
+@keyframes ringPulse {
+  0%, 100% { transform: scale(1); opacity: 0.15; }
+  50% { transform: scale(1.05); opacity: 0.25; }
+}
+.poster-avatar-wrap svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 40px currentColor);
+}
+
+/* 代号 */
+.poster-code {
+  font-size: 56px;
+  font-weight: 900;
+  letter-spacing: 6px;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+
+/* 类型名 */
+.poster-type-name {
+  font-size: 22px;
+  font-weight: 700;
+  color: #eee;
+  margin-bottom: 2px;
+}
+
+/* 英文全称 */
+.poster-type-sub {
+  font-size: 12px;
+  color: #555;
+  letter-spacing: 1px;
+  margin-bottom: 28px;
+}
+
+/* 分隔线 */
+.poster-divider {
+  width: 40px;
+  height: 2px;
+  background: #333;
+  margin-bottom: 28px;
+  border-radius: 1px;
+}
+
+/* 圆形进度 */
+.poster-score-circle {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  margin-bottom: 28px;
+}
+.poster-score-circle svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.poster-score-circle .score-track {
+  fill: none;
+  stroke: #1a1a1a;
+  stroke-width: 6;
+}
+.poster-score-circle .score-fill-ring {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1.5s ease;
+}
+.poster-score-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+.poster-score-num {
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1;
+}
+.poster-score-label {
+  font-size: 10px;
+  color: #666;
+  margin-top: 4px;
+  letter-spacing: 1px;
+}
+
+/* Slogan */
+.poster-slogan {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.7;
+  color: #ccc;
+  text-align: center;
+  margin-bottom: 28px;
+  max-width: 320px;
+}
+.poster-slogan .highlight {
+  color: #fff;
+  font-weight: 800;
+}
+
+/* 引流区 */
+.poster-cta {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 18px 24px;
+  text-align: center;
+  width: 100%;
+  max-width: 340px;
+  margin-bottom: 12px;
+}
+.poster-cta-main {
+  font-size: 14px;
+  font-weight: 700;
+  color: #eee;
+  margin-bottom: 4px;
+}
+.poster-cta-sub {
+  font-size: 11px;
+  color: #555;
+}
+
+/* 底部品牌 */
+.poster-brand {
+  font-size: 11px;
+  color: #333;
+  margin-top: 20px;
+  letter-spacing: 0.5px;
+}
+
+/* 操作按钮 */
+.result-actions {
+  position: relative;
+  z-index: 2;
+  padding: 16px 24px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+}
+.action-btn {
+  border: none;
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.share-btn {
+  background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(255, 107, 107, 0.3);
+}
+.share-btn:active { transform: scale(0.95); }
+.retry-btn {
+  background: #161616;
+  color: #666;
+  border: 1px solid #222;
+}
+.retry-btn:active { transform: scale(0.95); }
+
+/* ========== 分享提示 ========== */
+.share-toast {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.8);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+.share-toast-content {
+  background: #1a1a1a;
+  border-radius: 20px;
+  padding: 32px;
+  text-align: center;
+  max-width: 300px;
+}
+.share-toast-content p {
+  color: #ccc;
+  font-size: 15px;
+  line-height: 1.7;
+  margin-bottom: 20px;
+}
+.share-toast-content .close-toast {
+  background: #333;
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  padding: 10px 30px;
+  font-size: 14px;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<!-- ========== 首页 ========== -->
+<div class="start-page" id="startPage">
+  <div class="logo">
+    <svg viewBox="0 0 140 140" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ff6b6b"/>
+          <stop offset="50%" stop-color="#ffa500"/>
+          <stop offset="100%" stop-color="#ffd93d"/>
+        </linearGradient>
+        <linearGradient id="g2" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#a855f7"/>
+          <stop offset="100%" stop-color="#4ecdc4"/>
+        </linearGradient>
+      </defs>
+      <circle cx="70" cy="70" r="65" fill="url(#g1)" opacity="0.1"/>
+      <circle cx="70" cy="70" r="52" fill="url(#g1)" opacity="0.15"/>
+      <circle cx="70" cy="70" r="42" fill="url(#g1)" opacity="0.08"/>
+      <path d="M48 85 L48 55 Q48 45 55 40 L65 35 Q70 33 75 35 L85 40 Q92 45 92 55 L92 85 Q92 92 85 92 L55 92 Q48 92 48 85Z" fill="url(#g2)" opacity="0.9"/>
+      <circle cx="60" cy="58" r="4" fill="#1a1a1a"/>
+      <circle cx="80" cy="58" r="4" fill="#1a1a1a"/>
+      <circle cx="61.5" cy="56.5" r="1.5" fill="#fff"/>
+      <circle cx="81.5" cy="56.5" r="1.5" fill="#fff"/>
+      <path d="M58 74 Q70 80 82 74" stroke="#1a1a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M70 33 L70 22" stroke="url(#g1)" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="70" cy="18" r="3.5" fill="url(#g1)"/>
+      <text x="70" y="21" text-anchor="middle" font-size="7" fill="#1a1a1a" font-weight="bold">!</text>
+      <path d="M38 52 L30 48" stroke="url(#g1)" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="27" cy="46.5" r="3" fill="url(#g1)"/>
+      <text x="27" y="49" text-anchor="middle" font-size="6" fill="#1a1a1a" font-weight="bold">?</text>
+      <path d="M102 52 L110 48" stroke="url(#g1)" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="113" cy="46.5" r="3" fill="url(#g1)"/>
+      <text x="113" y="49" text-anchor="middle" font-size="6" fill="#1a1a1a" font-weight="bold">?</text>
+    </svg>
+  </div>
+  <h1>敢不敢测？测完别骂我</h1>
+  <p class="subtitle">20道灵魂拷问，别怂</p>
+  <p class="desc">测完你就知道自己为什么穷了<br>转发给你的冤种朋友，帮他认清自己</p>
+  <button class="start-btn" onclick="startQuiz()">开始测试</button>
+  <p class="brand">老唐帮你捋 · 记者视角看世界 <span>|</span> 仅供娱乐</p>
+</div>
+
+<!-- ========== 答题页 ========== -->
+<div class="quiz-page" id="quizPage">
+  <div class="progress-bar">
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-text" id="progressText">1/20</div>
+  </div>
+  <div class="question-area">
+    <div class="question-number" id="questionNumber">Q1</div>
+    <div class="question-text" id="questionText"></div>
+    <div class="options" id="optionsContainer"></div>
+  </div>
+</div>
+
+<!-- ========== 结果海报页 ========== -->
+<div class="result-page" id="resultPage">
+  <canvas id="particleBg"></canvas>
+  <div class="result-watermark" id="resultWatermark"></div>
+  <div class="result-poster">
+    <div class="poster-top-deco" id="posterDeco"></div>
+
+    <div class="poster-avatar-wrap" id="posterAvatarWrap">
+      <div class="avatar-ring"></div>
+      <div class="avatar-ring"></div>
+      <div class="avatar-ring"></div>
+      <div id="posterAvatar"></div>
+    </div>
+
+    <div class="poster-code" id="posterCode"></div>
+    <div class="poster-type-name" id="posterName"></div>
+    <div class="poster-type-sub" id="posterSub"></div>
+
+    <div class="poster-divider"></div>
+
+    <div class="poster-score-circle">
+      <svg viewBox="0 0 100 100">
+        <circle class="score-track" cx="50" cy="50" r="42"/>
+        <circle class="score-fill-ring" id="scoreRing" cx="50" cy="50" r="42"
+          stroke-dasharray="263.9" stroke-dashoffset="263.9"/>
+      </svg>
+      <div class="poster-score-center">
+        <div class="poster-score-num" id="scoreNum"></div>
+        <div class="poster-score-label">被坑指数</div>
+      </div>
+    </div>
+
+    <div class="poster-slogan" id="posterSlogan"></div>
+
+    <div class="poster-cta" id="posterCta">
+      <div class="poster-cta-main"></div>
+      <div class="poster-cta-sub">记者视角 · 帮你看清每一个套路</div>
+    </div>
+
+    <div class="poster-brand">老唐帮你捋 · 记者视角看世界</div>
+  </div>
+
+  <div class="result-actions">
+    <button class="action-btn share-btn" onclick="showShareToast()">截图分享给朋友</button>
+    <button class="action-btn retry-btn" onclick="retry()">重新测试</button>
+  </div>
+</div>
+
+<!-- ========== 分享提示 ========== -->
+<div class="share-toast" id="shareToast">
+  <div class="share-toast-content">
+    <p>长按或截图保存结果页<br>发给朋友看看谁才是真正的冤种</p>
+    <button class="close-toast" onclick="hideShareToast()">知道了</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "买盲盒，拆出来是雷款，你什么操作？",
+    a: ["放柜子里吃灰，安慰自己'也行吧'", "挂闲鱼，亏点出掉", "直接再抽一个，不信邪"],
+  },
+  {
+    q: "考研还是就业，你怎么选的？",
+    a: ["别人选啥我选啥", "疯狂刷小红书经验贴，看完更焦虑了", "自己做过分析，选了最适合自己但别人都不理解的路"],
+  },
+  {
+    q: "简历上写'精通Excel'，实际上你？",
+    a: ["只会打开和关掉", "会用SUM函数就觉得已经很牛了", "VLOOKUP写到手抽筋，别人眼中的表神"],
+  },
+  {
+    q: "面试官问'你的缺点是什么'，你心里想的是？",
+    a: ["缺点？大概就是太追求完美了吧", "脑子一片空白，说了一个'有点懒'", "准备好了标准回答，但说实话我心里在翻白眼"],
+  },
+  {
+    q: "到新城市租房，中介带你看房，你？",
+    a: ["这也太好看了吧！签！", "看了三套，对比了价格和通勤时间", "打开地图测距离，搜小区差评，查房东有没有官司"],
+  },
+  {
+    q: "外卖红包用了满30减15，但商家悄悄涨价了5块，你？",
+    a: ["还是便宜了，开心", "瞬间不开心了，被反向薅了羊毛", "截图，在平台举报'先涨后降'"],
+  },
+  {
+    q: "游戏充了648，抽到了重复角色，你？",
+    a: ["重复就重复，反正帅就行", "有点心痛，但安慰自己'下一个一定出'", "承认吧，你就是那个被概率拿捏的"],
+  },
+  {
+    q: "朋友说'我有内部渠道，买到就是赚到'，你？",
+    a: ["发转账截图给我看看货", "等等，这不就是传销的经典话术吗？", "直接发他一个'杀猪盘'科普视频"],
+  },
+  {
+    q: "和对象分手了，你第一时间？",
+    a: ["发网易云，配一段emo文案", "找闺蜜/兄弟倾诉，骂了对方两小时", "冷静下来，先把恋爱期间的转账记录整理一下"],
+  },
+  {
+    q: "你在某平台买了粉丝/点赞，后来发现是假粉，你？",
+    a: ["也没多少钱，算了", "有点气，找客服理论", "不会买——虚假繁荣不如踏踏实实做内容"],
+  },
+  {
+    q: "公司说'弹性工作制'，你觉得意思是？",
+    a: ["可以灵活上下班，自由真好", "弹你个头，就是让你免费加班", "上下班时间随便，但活不能少，工资也不多"],
+  },
+  {
+    q: "你去网红店打卡，发现实物和图片差了十条街，你？",
+    a: ["拍照P一下发朋友圈，假装很好吃", "小红书写避雷帖", "不拍照不发圈，默默吃完，内心OS：再也不来了"],
+  },
+  {
+    q: "收到'你的快递丢了，扫码理赔'的短信，你？",
+    a: ["赶紧扫码！我的快递！", "打快递公司官方电话先确认", "笑了——同一套路我今年已经收到8条了"],
+  },
+  {
+    q: "考公还是考研，你身边至少有几个人在纠结？",
+    a: ["好像就我一个在纠结", "差不多一半人都在纠结", "全宿舍6个人，5个在考公，1个在考研，没有不纠结的"],
+  },
+  {
+    q: "你手机里有没有那种'下次一定用'但从来没打开过的健身APP？",
+    a: ["不止一个，还有记账APP、学英语APP、早起APP...", "有一个，每天都打开但从来不练", "不装了，我的自律仅限于设闹钟"],
+  },
+  {
+    q: "外卖骑手打电话说'实在找不到你家，放门口了'，你开门发现？",
+    a: ["好的，谢谢骑手", "什么都没放？打回去发现被取消订单了", "放在了一楼，但我住18楼"],
+  },
+  {
+    q: "你买的课说'永久有效'，结果平台倒闭了，你？",
+    a: ["白花了299，心痛一秒", "去维权群里看看别人怎么处理的", "呵呵，当初就该把钱省下来买排骨"],
+  },
+  {
+    q: "相亲对象说'我不看重物质，但我希望你有上进心'，翻译一下是？",
+    a: ["这人很踏实，不错", "意思是不看重物质，但最好有钱对吧", "'上进心'='未来要有钱'='现在可以没钱但不能一直没钱'"],
+  },
+  {
+    q: "你有没有过'这月工资发了先还花呗，还完花呗发现又不够用了'的经历？",
+    a: ["每个月都是这个循环，我叫它'薛定谔的工资'", "偶尔会这样，但大部分时候还行", "不存在，我连花呗都不敢开"],
+  },
+  {
+    q: "看到这里，你有没有意识到自己其实也挺容易被'捋'的？",
+    a: ["好像...确实有点", "我早就知道了，所以才来做这个测试", "不可能，我精着呢——但说实话这个测试让我想了想"],
+  },
+];
+
+const results = {
+  SUCK: {
+    code: "SUCK",
+    name: "天选冤种型",
+    sub: "Super Unlucky Consumer Kid",
+    color: "#ff6b6b",
+    gradient: "linear-gradient(135deg, #ff6b6b, #ee5a24)",
+    scorePercent: 85,
+    desc: "你就是商家KPI的最佳贡献者。每一次促销你都冲在第一线，每一个坑你都精准踩中。你的善良和信任是美德，但在消费这件事上，它成了你的软肋。不过别慌，知道自己是冤种，已经是觉醒的第一步了。",
+    slogan: "你的钱包不是自己瘪的<br>是<span class='highlight'>被安排的</span>",
+    cta: "关注「老唐帮你捋」抢救一下",
+    advice: "建议关注「老唐帮你捋」视频号，老唐用记者视角帮你把套路看清楚，少交智商税。",
+    avatar: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="60" cy="60" r="56" fill="#0a0a0a" stroke="#ff6b6b" stroke-width="2"/>
+      <circle cx="60" cy="38" r="30" fill="#ffe0b2"/>
+      <ellipse cx="60" cy="88" rx="34" ry="22" fill="#ffe0b2"/>
+      <circle cx="49" cy="36" r="4.5" fill="#333"/>
+      <circle cx="71" cy="36" r="4.5" fill="#333"/>
+      <circle cx="50.5" cy="34.5" r="1.8" fill="#fff"/>
+      <circle cx="72.5" cy="34.5" r="1.8" fill="#fff"/>
+      <path d="M50 50 Q60 56 70 50" stroke="#333" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <ellipse cx="78" cy="42" rx="6" ry="3.5" fill="#ff8a80" opacity="0.5"/>
+      <ellipse cx="42" cy="42" rx="6" ry="3.5" fill="#ff8a80" opacity="0.5"/>
+      <circle cx="60" cy="12" r="9" fill="#ff6b6b"/>
+      <text x="60" y="16.5" text-anchor="middle" font-size="14" fill="#fff" font-weight="bold">$</text>
+      <path d="M34 20 Q28 10 32 2" stroke="#ff6b6b" stroke-width="1.5" fill="none" opacity="0.4"/>
+      <path d="M86 20 Q92 10 88 2" stroke="#ff6b6b" stroke-width="1.5" fill="none" opacity="0.4"/>
+      <circle cx="31" cy="1" r="2.5" fill="#ff6b6b" opacity="0.4"/>
+      <circle cx="89" cy="1" r="2.5" fill="#ff6b6b" opacity="0.4"/>
+    </svg>`,
+  },
+  THINK: {
+    code: "THINK",
+    name: "反应型选手",
+    sub: "Think Hard In New Knowledge Gap",
+    color: "#ffa500",
+    gradient: "linear-gradient(135deg, #ffa500, #f0932b)",
+    scorePercent: 55,
+    desc: "你有基本的防坑意识，但关键时刻总是被情绪或'优惠'冲昏头脑。你的常态是：买之前觉得没啥问题，买完之后才恍然大悟。你不是不能辨别套路，你是来不及辨别。",
+    slogan: "你的脑子说别买<br>但你的手<span class='highlight'>已经付了款</span>",
+    cta: "来「老唐帮你捋」升级雷达",
+    advice: "你的防坑雷达还需要升级，关注「老唐帮你捋」补补课，从'事后觉醒'变成'事前避坑'。",
+    avatar: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="60" cy="60" r="56" fill="#0a0a0a" stroke="#ffa500" stroke-width="2"/>
+      <circle cx="60" cy="38" r="30" fill="#ffe0b2"/>
+      <ellipse cx="60" cy="88" rx="34" ry="22" fill="#ffe0b2"/>
+      <circle cx="49" cy="34" r="5.5" fill="#333"/>
+      <circle cx="71" cy="34" r="5.5" fill="#333"/>
+      <circle cx="50.5" cy="32.5" r="2" fill="#fff"/>
+      <circle cx="72.5" cy="32.5" r="2" fill="#fff"/>
+      <path d="M48 52 Q60 48 72 52" stroke="#333" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <line x1="44" y1="26" x2="26" y2="12" stroke="#ffa500" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="23" cy="10" r="5" fill="none" stroke="#ffa500" stroke-width="2"/>
+      <text x="23" y="13.5" text-anchor="middle" font-size="8" fill="#ffa500" font-weight="bold">?</text>
+      <line x1="76" y1="26" x2="94" y2="12" stroke="#ffa500" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="97" cy="10" r="5" fill="none" stroke="#ffa500" stroke-width="2"/>
+      <text x="97" y="13.5" text-anchor="middle" font-size="8" fill="#ffa500" font-weight="bold">?</text>
+      <circle cx="60" cy="10" r="8" fill="none" stroke="#ffa500" stroke-width="2"/>
+      <text x="60" y="14" text-anchor="middle" font-size="12" fill="#ffa500" font-weight="bold">!</text>
+    </svg>`,
+  },
+  GUARD: {
+    code: "GUARD",
+    name: "人间避雷器",
+    sub: "Guard Against Unreasonable Deals",
+    color: "#4ecdc4",
+    gradient: "linear-gradient(135deg, #4ecdc4, #44bd9e)",
+    scorePercent: 30,
+    desc: "你的防坑能力已经超过80%的人了。你购物前查评价、签合同前看条款、遇到问题会维权。你是朋友眼中的'消费顾问'，身边人的每一笔大额消费都要先问你。但你偶尔还是会在人情和面子面前翻车。",
+    slogan: "商家看见你就想关店<br>但你朋友<span class='highlight'>全靠你续命</span>",
+    cta: "来「老唐帮你捋」进阶大师",
+    advice: "你已经很强了，但可以更强。来「老唐帮你捋」看看专业记者是怎么拆解套路的，你的段位还能再升一级。",
+    avatar: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="60" cy="60" r="56" fill="#0a0a0a" stroke="#4ecdc4" stroke-width="2"/>
+      <circle cx="60" cy="38" r="30" fill="#ffe0b2"/>
+      <ellipse cx="60" cy="88" rx="34" ry="22" fill="#ffe0b2"/>
+      <circle cx="49" cy="36" r="4" fill="#333"/>
+      <circle cx="71" cy="36" r="4" fill="#333"/>
+      <circle cx="50.5" cy="35" r="1.5" fill="#fff"/>
+      <circle cx="72.5" cy="35" r="1.5" fill="#fff"/>
+      <path d="M50 50 Q60 55 70 50" stroke="#333" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <rect x="34" y="8" width="52" height="30" rx="4" fill="#0a0a0a" stroke="#4ecdc4" stroke-width="1.5"/>
+      <circle cx="60" cy="23" r="9" fill="none" stroke="#4ecdc4" stroke-width="2"/>
+      <line x1="60" y1="18" x2="60" y2="28" stroke="#4ecdc4" stroke-width="2"/>
+      <line x1="55" y1="23" x2="65" y2="23" stroke="#4ecdc4" stroke-width="2"/>
+      <line x1="40" y1="14" x2="50" y2="14" stroke="#4ecdc4" stroke-width="1" opacity="0.3"/>
+      <line x1="40" y1="32" x2="50" y2="32" stroke="#4ecdc4" stroke-width="1" opacity="0.3"/>
+      <line x1="70" y1="14" x2="80" y2="14" stroke="#4ecdc4" stroke-width="1" opacity="0.3"/>
+      <line x1="70" y1="32" x2="80" y2="32" stroke="#4ecdc4" stroke-width="1" opacity="0.3"/>
+    </svg>`,
+  },
+  BOSS: {
+    code: "BOSS",
+    name: "商家克星型",
+    sub: "Beat Over Smart Sellers",
+    color: "#a855f7",
+    gradient: "linear-gradient(135deg, #a855f7, #7c3aed)",
+    scorePercent: 8,
+    desc: "你就是商家最怕遇到的那种消费者。你的维权工具箱里装满了12315、消协、诉讼和媒体曝光。你不是在消费，你是在执法。每一个试图坑你的人最后都会后悔认识你。你的存在让世界变得更公平了一点点。",
+    slogan: "你不是在消费<br>你是在<span class='highlight'>执法</span>",
+    cta: "来「老唐帮你捋」当常驻嘉宾",
+    advice: "你这么强，不来「老唐帮你捋」当嘉宾？老唐需要你这种人帮更多朋友避坑。",
+    avatar: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="60" cy="60" r="56" fill="#0a0a0a" stroke="#a855f7" stroke-width="2"/>
+      <circle cx="60" cy="38" r="30" fill="#ffe0b2"/>
+      <ellipse cx="60" cy="88" rx="34" ry="22" fill="#ffe0b2"/>
+      <circle cx="47" cy="34" r="3.8" fill="#333"/>
+      <circle cx="73" cy="34" r="3.8" fill="#333"/>
+      <circle cx="48.2" cy="33" r="1.4" fill="#fff"/>
+      <circle cx="74.2" cy="33" r="1.4" fill="#fff"/>
+      <path d="M48 50 Q60 56 72 50" stroke="#333" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M32 8 L88 8 L82 26 L38 26 Z" fill="#7c3aed"/>
+      <rect x="40" y="26" width="40" height="5" rx="2.5" fill="#a855f7"/>
+      <text x="60" y="20" text-anchor="middle" font-size="10" fill="#fff" font-weight="900">BOSS</text>
+      <circle cx="34" cy="5" r="4" fill="#ffd700"/>
+      <text x="34" y="8.5" text-anchor="middle" font-size="6" fill="#7c3aed" font-weight="bold">&#9733;</text>
+      <circle cx="86" cy="5" r="4" fill="#ffd700"/>
+      <text x="86" y="8.5" text-anchor="middle" font-size="6" fill="#7c3aed" font-weight="bold">&#9733;</text>
+      <path d="M26 16 L23 4 L29 4 Z" fill="#ffd700" opacity="0.5"/>
+      <path d="M94 16 L91 4 L97 4 Z" fill="#ffd700" opacity="0.5"/>
+    </svg>`,
+  },
+};
+
+let currentQ = 0;
+let answers = [];
+
+function startQuiz() {
+  document.getElementById('startPage').style.display = 'none';
+  document.getElementById('quizPage').style.display = 'flex';
+  showQuestion(0);
+}
+
+function showQuestion(index) {
+  currentQ = index;
+  const q = questions[index];
+  document.getElementById('questionNumber').textContent = `Q${index + 1}`;
+  document.getElementById('questionText').textContent = q.q;
+  document.getElementById('progressFill').style.width = `${((index + 1) / questions.length) * 100}%`;
+  document.getElementById('progressText').textContent = `${index + 1}/${questions.length}`;
+
+  const container = document.getElementById('optionsContainer');
+  container.innerHTML = '';
+  q.a.forEach((opt, i) => {
+    const btn = document.createElement('div');
+    btn.className = 'option-btn';
+    btn.textContent = String.fromCharCode(65 + i) + '. ' + opt;
+    btn.onclick = () => selectOption(i, btn);
+    container.appendChild(btn);
+  });
+}
+
+function selectOption(score, btn) {
+  const s = score + 1;
+  answers[currentQ] = s;
+  
+  document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+
+  setTimeout(() => {
+    if (currentQ < questions.length - 1) {
+      showQuestion(currentQ + 1);
+    } else {
+      showResult();
+    }
+  }, 400);
+}
+
+function showResult() {
+  const total = answers.reduce((a, b) => a + b, 0);
+  let type;
+  if (total <= 26) type = 'SUCK';
+  else if (total <= 39) type = 'THINK';
+  else if (total <= 47) type = 'GUARD';
+  else type = 'BOSS';
+
+  const r = results[type];
+  
+  document.getElementById('quizPage').style.display = 'none';
+  document.getElementById('resultPage').style.display = 'flex';
+
+  // 粒子背景
+  initParticles(r.color);
+
+  // 水印
+  document.getElementById('resultWatermark').textContent = r.code;
+  document.getElementById('resultWatermark').style.color = r.color;
+
+  // 装饰线
+  document.getElementById('posterDeco').style.background = r.gradient;
+
+  // 头像
+  document.getElementById('posterAvatar').innerHTML = r.avatar;
+  document.getElementById('posterAvatarWrap').style.color = r.color;
+
+  // 代号（渐变文字）
+  const codeEl = document.getElementById('posterCode');
+  codeEl.textContent = r.code;
+  codeEl.style.background = r.gradient;
+  codeEl.style.webkitBackgroundClip = 'text';
+  codeEl.style.webkitTextFillColor = 'transparent';
+
+  // 类型信息
+  document.getElementById('posterName').textContent = r.name;
+  document.getElementById('posterSub').textContent = r.sub;
+
+  // 圆形进度
+  const circumference = 2 * Math.PI * 42; // ~263.9
+  const offset = circumference * (1 - r.scorePercent / 100);
+  const ring = document.getElementById('scoreRing');
+  ring.style.stroke = r.color;
+  setTimeout(() => {
+    ring.style.strokeDashoffset = offset;
+  }, 300);
+
+  const scoreNum = document.getElementById('scoreNum');
+  scoreNum.textContent = r.scorePercent + '%';
+  scoreNum.style.color = r.color;
+
+  // Slogan
+  document.getElementById('posterSlogan').innerHTML = r.slogan;
+
+  // CTA
+  document.querySelector('.poster-cta-main').textContent = r.cta;
+  document.getElementById('posterCta').style.borderColor = r.color + '20';
+}
+
+// ========== 粒子背景 ==========
+function initParticles(color) {
+  const canvas = document.getElementById('particleBg');
+  const ctx = canvas.getContext('2d');
+  let w, h, particles;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // 解析颜色为rgb
+  const temp = document.createElement('div');
+  temp.style.color = color;
+  document.body.appendChild(temp);
+  const rgb = getComputedStyle(temp).color;
+  document.body.removeChild(temp);
+  const match = rgb.match(/(\d+)/g);
+  const r = match ? match[0] : 255;
+  const g = match ? match[1] : 107;
+  const b = match ? match[2] : 107;
+
+  particles = Array.from({length: 50}, () => ({
+    x: Math.random() * w,
+    y: Math.random() * h,
+    vx: (Math.random() - 0.5) * 0.3,
+    vy: (Math.random() - 0.5) * 0.3,
+    size: Math.random() * 2 + 0.5,
+    alpha: Math.random() * 0.4 + 0.1,
+  }));
+
+  function animate() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.x < 0) p.x = w;
+      if (p.x > w) p.x = 0;
+      if (p.y < 0) p.y = h;
+      if (p.y > h) p.y = 0;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${r},${g},${b},${p.alpha})`;
+      ctx.fill();
+    });
+    // 连线
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 120) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(${r},${g},${b},${0.06 * (1 - dist / 120)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+}
+
+function showShareToast() {
+  document.getElementById('shareToast').style.display = 'flex';
+}
+
+function hideShareToast() {
+  document.getElementById('shareToast').style.display = 'none';
+}
+
+function retry() {
+  currentQ = 0;
+  answers = [];
+  document.getElementById('resultPage').style.display = 'none';
+  document.getElementById('startPage').style.display = 'flex';
+}
+</script>
+</body>
+</html>
